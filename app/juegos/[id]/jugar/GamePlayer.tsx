@@ -2,33 +2,77 @@
 
 // ===== app/juegos/[id]/jugar/GamePlayer.tsx — Reproductor (portado de references/templates/reproductor.jsx) =====
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Game } from "@/lib/data";
 import { useAuth } from "@/lib/auth-context";
+import { AsteroidsCanvas } from "@/components/games/AsteroidsCanvas";
+import { TouchControls } from "@/components/games/TouchControls";
+import type { AsteroidsGame } from "@/lib/games/asteroids/types";
+import { setMuted, useMuted } from "@/lib/games/settings";
 
 export function GamePlayer({ game }: { game: Game }) {
   const router = useRouter();
   const { user, saveScore } = useAuth();
 
+  // ASTEROIDS corre el motor real; el resto de juegos sigue con la simulación.
+  const isAsteroids = game.id === "asteroids";
+  const gameRef = useRef<AsteroidsGame | null>(null);
+  const muted = useMuted();
+
   const [score, setScore] = useState(0);
-  const [lives] = useState(3);
+  const [lives, setLives] = useState(3);
+  const [engineLevel, setEngineLevel] = useState(1);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const name = editedName ?? (user ? user.name : "INVITADO");
-  const level = Math.floor(score / 2500) + 1;
+  const level = isAsteroids ? engineLevel : Math.floor(score / 2500) + 1;
 
   useEffect(() => {
-    if (over || paused) return;
+    if (isAsteroids || over || paused) return;
     const t = setInterval(() => setScore((s) => s + Math.floor(10 + Math.random() * 90)), 220);
     return () => clearInterval(t);
-  }, [over, paused]);
+  }, [isAsteroids, over, paused]);
 
-  const endGame = () => setOver(true);
+  // Pausa/reanuda el motor cuando cambia `paused`.
+  useEffect(() => {
+    if (!isAsteroids) return;
+    if (paused) gameRef.current?.pause();
+    else gameRef.current?.resume();
+  }, [isAsteroids, paused]);
+
+  // Tecla P y pérdida de visibilidad de la pestaña pausan el juego.
+  useEffect(() => {
+    if (!isAsteroids) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.code === "KeyP" && !e.repeat) setPaused((p) => !p);
+    };
+    const onVisibility = () => {
+      if (document.hidden) setPaused(true);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [isAsteroids]);
+
+  const endGame = () => {
+    if (isAsteroids) gameRef.current?.endGame(); // el motor avisa con onGameOver
+    else setOver(true);
+  };
   const restart = () => {
+    if (isAsteroids) {
+      gameRef.current?.restart();
+      setLives(3);
+      setEngineLevel(1);
+    }
     setScore(0);
     setPaused(false);
     setOver(false);
@@ -60,6 +104,11 @@ export function GamePlayer({ game }: { game: Game }) {
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
+          {isAsteroids && (
+            <button className="btn" onClick={() => setMuted(!muted)} aria-pressed={muted}>
+              {muted ? "SONIDO" : "MUTE"}
+            </button>
+          )}
           <button className="btn magenta" onClick={endGame}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>
         </div>
@@ -67,13 +116,27 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          <div className="game-arena">
-            <div className="grid-floor"></div>
-            <div className="enemy e1"></div>
-            <div className="enemy e2"></div>
-            <div className="enemy e3"></div>
-            <div className="player-ship"></div>
-          </div>
+          {isAsteroids ? (
+            <AsteroidsCanvas
+              gameRef={gameRef}
+              muted={muted}
+              onScore={setScore}
+              onLives={setLives}
+              onLevel={setEngineLevel}
+              onGameOver={(finalScore) => {
+                setScore(finalScore);
+                setOver(true);
+              }}
+            />
+          ) : (
+            <div className="game-arena">
+              <div className="grid-floor"></div>
+              <div className="enemy e1"></div>
+              <div className="enemy e2"></div>
+              <div className="enemy e3"></div>
+              <div className="player-ship"></div>
+            </div>
+          )}
           {paused && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
@@ -91,6 +154,10 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {isAsteroids && (
+        <TouchControls onKey={(key, down) => gameRef.current?.setVirtualKey(key, down)} />
+      )}
 
       {over && (
         <div className="modal-bd">
