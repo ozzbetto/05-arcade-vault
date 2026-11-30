@@ -1,6 +1,6 @@
 # 04 — Integración base de Supabase
 
-**Estado:** Aprobado
+**Estado:** Implementado
 **Depende de:** SPEC 01, SPEC 03
 **Fecha:** 2026-11-20
 
@@ -46,15 +46,15 @@ No se introducen estructuras de datos ni persistencia. Solo se agregan:
 
 ## Criterios de aceptación
 
-- [ ] `package.json` lista `@supabase/supabase-js` y `@supabase/ssr` en `dependencies` y `package-lock.json` está actualizado.
-- [ ] `.env.template` documenta `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sin valores.
-- [ ] `lib/supabase.ts` exporta `createSupabaseClient()` y no ejecuta nada al importarse.
-- [ ] Con ambas variables definidas, `createSupabaseClient()` devuelve un cliente sin lanzar error.
-- [ ] Sin alguna de las variables, `createSupabaseClient()` lanza un `Error` que nombra la variable faltante.
-- [ ] `git diff` no muestra cambios en `app/` ni en `components/`, y no hay archivos de migraciones ni SQL nuevos.
-- [ ] No se versiona ningún secreto (`.env.local` sigue ignorado por git).
-- [ ] `npm run lint` y `npm run build` terminan sin errores, con y sin las variables definidas (el helper no se invoca en build).
-- [ ] `CLAUDE.md` refleja el nuevo archivo, las variables y el estado del spec.
+- [x] `package.json` lista `@supabase/supabase-js` y `@supabase/ssr` en `dependencies` y `package-lock.json` está actualizado.
+- [x] `.env.template` documenta `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sin valores.
+- [x] `lib/supabase.ts` exporta `createSupabaseClient()` y no ejecuta nada al importarse.
+- [x] Con ambas variables definidas, `createSupabaseClient()` devuelve un cliente sin lanzar error.
+- [x] Sin alguna de las variables, `createSupabaseClient()` lanza un `Error` que nombra la variable faltante.
+- [x] `git diff` no muestra cambios en `app/` ni en `components/`, y no hay archivos de migraciones ni SQL nuevos.
+- [x] No se versiona ningún secreto (`.env.local` sigue ignorado por git).
+- [x] `npm run lint` y `npm run build` terminan sin errores, con y sin las variables definidas (el helper no se invoca en build).
+- [x] `CLAUDE.md` refleja el nuevo archivo, las variables y el estado del spec.
 
 ## Decisiones tomadas y descartadas
 

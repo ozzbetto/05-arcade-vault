@@ -69,7 +69,7 @@ Specs live in `specs/` (config in `specs/.spec-config.yml`). Current specs:
 - `01-mvp-pantallas-arcade-vault.md` — Implemented.
 - `02-home-page.md` — Implemented.
 - `03-about-contacto-resend.md` — Implemented.
-- `04-integracion-supabase.md` — Approved (Supabase integrated: dependencies, env vars and `lib/supabase.ts`; no tables, not used by any screen).
+- `04-integracion-supabase.md` — Implemented (Supabase integrated: dependencies, env vars and `lib/supabase.ts`; no tables, not used by any screen).
 
 Next step: spec 05 (persistence on top of Supabase, real auth, first playable game — all still pending).
 
