@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Arcade Vault ("Es una plataforma para jugar online y competir por la mayor cantidad de puntos") is a Next.js 16 App Router project. The visual MVP (spec 01), the landing page (spec 02) and the About/Contact page (spec 03) are `Implemented`: 7 screens ported from the static prototype in `references/templates/`, backed by mock data. The only server-side piece is the contact form Route Handler (Resend). There is no database, no real auth and no playable game yet.
+Arcade Vault ("Es una plataforma para jugar online y competir por la mayor cantidad de puntos") is a Next.js 16 App Router project. The visual MVP (spec 01), the landing page (spec 02), the About/Contact page (spec 03) and the first playable game, ASTEROIDS (spec 05), are `Implemented`: 7 screens ported from the static prototype in `references/templates/`, backed by mock data. The only server-side piece is the contact form Route Handler (Resend). There is no database and no real auth; ASTEROIDS is the only playable game (the other games still run a simulated score).
 
 Stack: Next.js 16.3.5, React 19.2.8, TypeScript, Tailwind CSS v4 (via `@tailwindcss/postcss`), ESLint 9 flat config (`eslint-config-next`).
 
@@ -18,13 +18,17 @@ Stack: Next.js 16.3.5, React 19.2.8, TypeScript, Tailwind CSS v4 (via `@tailwind
 - `app/acerca-de/page.tsx` — `/acerca-de` About + contact form.
 - `app/api/contact/route.ts` — `POST /api/contact`: validates the payload and sends the email with Resend.
 - `app/juegos/[id]/page.tsx` — `/juegos/[id]` game detail with leaderboard.
-- `app/juegos/[id]/jugar/` — `/juegos/[id]/jugar` player (`page.tsx` + `GamePlayer.tsx`); score simulated with `setInterval`, no game engine.
+- `app/juegos/[id]/jugar/` — `/juegos/[id]/jugar` player (`page.tsx` + `GamePlayer.tsx`). For `asteroids` it mounts the real engine (HUD, pause, FIN, mute and touch controls are driven from `GamePlayer`); every other game still simulates the score with `setInterval`.
+- `components/games/` — `AsteroidsCanvas` (mounts/destroys the engine, hands the handle to the parent via `gameRef`), `TouchControls` (on-screen buttons, only visible with `pointer: coarse`).
+- `lib/games/asteroids/` — game engine in plain TypeScript: `engine.ts` (`createAsteroidsGame`), `entities.ts`, `audio.ts` (Web Audio, no asset files), `types.ts` (public contract). Logical canvas 800×600; the HUD is React, not canvas.
+- `lib/games/settings.ts` — `useMuted`/`setMuted`, sound preference in `localStorage` (`av_muted`).
 - `app/auth/page.tsx` — `/auth` mock login / sign-up / guest.
 - `app/salon/page.tsx` — `/salon` Hall of Fame (podium + table per game).
 - `components/Nav.tsx` — global nav (desktop + mobile panel, breakpoint 840px).
 - `components/home/` — landing components (`FeatureIcon`, `FloatingSilhouettes`, `MiniCard`, `Reveal` scroll-reveal).
 - `components/about/` — `ContactForm`, `HighlightIcon`.
 - `lib/contact.ts` — contact form types and validation, shared by the form and the Route Handler.
+- `lib/supabase.ts` — `createSupabaseClient()`: cliente de Supabase (`@supabase/supabase-js`) creado con las variables `NEXT_PUBLIC_SUPABASE_*`; lanza error si faltan. Aún no lo usa ninguna pantalla.
 - `lib/data.ts` — mock `GAMES`, `CATS`, `PLAYERS`, `seededScores` and the landing helpers (`homeStats`, `recentScores`, `topToday`).
 - `lib/auth-context.tsx` — `AuthProvider`/`useAuth` (`user`, `login`, `signOut`, `saveScore`) backed by `localStorage` (`av_user`, `av_scores`).
 - `app/globals.css` — all styles, ported from the template's `styles.css` onto Tailwind v4 `@theme inline` tokens.
@@ -32,12 +36,12 @@ Stack: Next.js 16.3.5, React 19.2.8, TypeScript, Tailwind CSS v4 (via `@tailwind
 
 ### Environment variables
 
-Copy `.env.template` to `.env.local`. The contact form needs `RESEND_API_KEY` and `CONTACT_TO_EMAIL`; `RESEND_FROM_EMAIL` is optional (falls back to a default sender).
+Copy `.env.template` to `.env.local`. The contact form needs `RESEND_API_KEY` and `CONTACT_TO_EMAIL`; `RESEND_FROM_EMAIL` is optional (falls back to a default sender). Supabase needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public, inlined at build time: restart `npm run dev` after changing them).
 
 ### Known limitations
 
-- Scores saved with `saveScore` go to `av_scores` but nothing reads them. The "tu mejor marca" row in `/salon` shows an invented value derived from the mock leaderboard (as in the template). To be resolved in a later spec.
-- Player lives are fixed at 3.
+- Scores saved with `saveScore` go to `av_scores` (localStorage). `/salon` reads them for "tu mejor marca", matching by `name === user.name` because entries have no user id: if the player edits their initials in the game-over modal, that score is not counted as theirs. The rank is computed against the mock leaderboard.
+- Player lives are fixed at 3 in the simulated games; ASTEROIDS manages its own lives.
 - Leaderboards are generated by `seededScores`, not real data.
 
 ## Skills
@@ -68,8 +72,11 @@ Specs live in `specs/` (config in `specs/.spec-config.yml`). Current specs:
 - `01-mvp-pantallas-arcade-vault.md` — Implemented.
 - `02-home-page.md` — Implemented.
 - `03-about-contacto-resend.md` — Implemented.
+- `04-integracion-supabase.md` — Implemented (Supabase integrated: dependencies, env vars and `lib/supabase.ts`; no tables, not used by any screen).
 
-Next step: spec 04 (backend/persistence, real auth, first playable game — all still pending).
+- `05-juego-asteroids.md` — Implemented (ASTEROIDS playable with sound, touch controls and real best score in `/salon`).
+
+Next step: spec 06 (persistence on top of Supabase and real auth — still pending; more games to port: `references/started-games/03-tetris`, `04-arkanoid`).
 
 ## Next.js version caveat
 

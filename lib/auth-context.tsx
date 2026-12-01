@@ -54,6 +54,39 @@ export type ScoreEntry = {
   at: number;
 };
 
+// ===== Lectura de marcas guardadas (av_scores) para /salon =====
+
+const noopSubscribe = () => () => {};
+
+/** Snapshot (string primitivo => estable) del JSON crudo de av_scores. */
+export function useScoresRaw(): string {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      try {
+        return localStorage.getItem("av_scores") || "[]";
+      } catch {
+        return "[]";
+      }
+    },
+    () => "[]",
+  );
+}
+
+/** Mejor marca de `name` en `game`, o null si no hay ninguna. */
+export function bestScoreFrom(raw: string, game: string, name: string): ScoreEntry | null {
+  try {
+    const all: ScoreEntry[] = JSON.parse(raw);
+    let best: ScoreEntry | null = null;
+    for (const e of all) {
+      if (e.game === game && e.name === name && (!best || e.score > best.score)) best = e;
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}
+
 type AuthContextValue = {
   user: AuthUser;
   login: (user: NonNullable<AuthUser>) => void;
